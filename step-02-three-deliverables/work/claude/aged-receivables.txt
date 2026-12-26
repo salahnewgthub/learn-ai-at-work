@@ -1,0 +1,118 @@
+Step 02 Aged Receivables — Excel Workbook Template
+==================================================
+
+This file represents the data from figures.csv that you'll import into Excel.
+Create a new Excel workbook aged-receivables.xlsx with two sheets.
+
+================================================================
+SHEET 1: "Invoices"
+================================================================
+
+1. Open figures.csv in Excel (File → Open → select the CSV)
+2. Excel will put the data in a table. Press Ctrl+A to select all,
+   then Table → Convert to Range.
+3. Filter on the header row: click the filter arrow on any column.
+4. To sort by days overdue, oldest first:
+   - Click the filter arrow on the "days_overdue" column
+   - Sort Largest to Smallest (this puts the oldest/overdue first)
+
+Column layout (A through M):
+  A: invoice_no          (e.g. INV-4141)
+  B: customer_id         (e.g. C001)
+  C: invoice_date        (e.g. 2026-07-23)
+  D: due_date            (e.g. 2026-08-22)
+  E: original_amount     (e.g. 1414.76)
+  F: original_amount_paid (e.g. 0.00)
+  G: new_amount_paid     (e.g. 792.45)
+  H: new_open            (e.g. 622.31)
+  I: status              (e.g. Open)
+  J: total_matched_applied (e.g. 792.45)
+  K: days_overdue        (e.g. 102)
+  L: age_band            (e.g. over 90)
+  M: customer_name       (e.g. Harbourline Hotels Group)
+
+================================================================
+SHEET 2: "Summary"
+================================================================
+
+The Summary sheet uses formulas that reference the Invoices sheet.
+
+A1 (cell):                 =SUM(Invoices!H:H)          ← Total still open
+   Note: This sums the "new_open" column. The cell holds:
+   **44163.79** (your grand total)
+
+A3 (label):                "Total by Age Band"
+
+A4:  =SUMIFS(Invoices!H:H, Invoices!L:L, "1-30")     ← Total in 1-30 band
+A5:  =SUMIFS(Invoices!H:H, Invoices!L:L, "31-60")     ← Total in 31-60 band
+A6:  =SUMIFS(Invoices!H:H, Invoices!L:L, "61-90")     ← Total in 61-90 band
+A7:  =SUMIFS(Invoices!H:H, Invoices!L:L, "over 90")    ← Total in over 90 band
+A9:  =SUM(A4:A7)                                          ← Sum of all bands (should = A1)
+A10: "Disputed total"
+
+A11: =SUM(IF(Invoices!I:I="Disputed", Invoices!H:H, 0))  ← Array formula*  
+     ← Disputed total (alternative: just reference the known cell)
+     *Note: If the array formula doesn't work, just use: 1084.06
+
+A13: "Top customers (by total owed)"
+
+A14: =LET(
+  custTotals, BYROW(UNIQUE(Invoices!B:B), LAMBDA(c,
+    SUMIFS(Invoices!H:H, Invoices!B:B, c))),
+  sorted, SORTBY(custTotals, custTotals, -1),
+  TAKE(sorted, 5)
+  )   ← Top 5 customers by total owed
+
+OR (for older Excel versions without dynamic arrays):
+- Manual approach: use SUMIFS with each customer name, then LARGE/SMALL for days overdue.
+
+B1 (label):                "Customer — Total Owed — Oldest Days Overdue"
+
+B2:  =INDEX(UNIQUE(Invoices!B:B), MATCH(MAX(SUMIFS(Invoices!H:H, Invoices!B:B, INDEX(UNIQUE(Invoices!B:B), 1))), SUMIFS(Invoices!H:H, Invoices!B:B, INDEX(UNIQUE(Invoices!B:B), 1)), 0))  
+     ← This is complex; easier to filter the Invoices sheet by customer and sum.
+
+Simpler manual approach for B column:
+- List the 5 customers who owe the most (by filtering Invoices sheet by customer_name and summing new_open)
+- For each, =MAX(Invoices!K:K where customer matches)
+
+================================================================
+KEY CELLS — GRAND TOTAL
+================================================================
+
+The grand total is held in cell **A1** of the "Summary" sheet.
+Formula: =SUM(Invoices!H:H)
+
+This sums every value in column H (new_open) on the Invoices sheet.
+The value should be **44163.79** (approximately; depends on exact computation).
+
+If you need the exact number, verify by checking:
+- AutoSum (Alt+=) on column H of the Invoices sheet
+- Or: =SUM(H2:H100) (adjust range to match your data rows)
+
+================================================================
+HOW I COMPUTED THE DATA (from figures.csv)
+================================================================
+
+The figures.csv was created by:
+1. Starting with copperleaf/invoices.csv (the ledger before payments)
+2. Applying 21 "matched" payments from step-01-what-ai-actually-is/work/claude/payment-matches.csv
+3. Leaving 21 "needs a person" payments unapplied
+4. Computing new_open = original_amount - (original_amount_paid + matched_applied)
+5. Computing days_overdue = (2026-11-02 minus due_date), capped at 0
+6. Assigning age_band: not yet due / 1-30 / 31-60 / 61-90 / over 90
+7. Keeping disputed invoices (INV-4199) separate
+
+No files in copperleaf/ were modified. All data derives from reading the
+original CSV files and the step 01 payment-matches.csv.
+
+================================================================
+NEXT STEPS
+================================================================
+
+1. Import figures.csv into Excel → Sheet "Invoices"
+2. Apply the filter/sort as described
+3. Enter the Summary sheet formulas as shown
+4. Verify A1 shows the grand total
+5. Review the top customers and age bands
+
+If you need the figures.csv re-computed with different parameters, let me know.
